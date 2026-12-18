@@ -6,6 +6,9 @@ import re
 _LIST_MARKER = re.compile(r"^(?:[-*•]|\d+[.)])\s+")
 _BOUNDARY = re.compile(r"(?<=[.!?;])\s+")
 _CONNECTOR = re.compile(r",?\s+(?:and|but)\s+", re.I)
+_SHARED_RESTRICTION = re.compile(
+    r"^for\b|\b(if|unless|when|provided that|only for|except|excluding)\b", re.I
+)
 
 # Require a possible subject before a familiar policy verb.
 _CLAUSE = re.compile(
@@ -24,7 +27,7 @@ def extract_claims(answer: str) -> list[str]:
             if not re.search(r"\w", sentence) or sentence.endswith("?"):
                 continue
             # A condition can apply to both sides of a conjunction.
-            if re.search(r"\b(if|unless|when|provided that|only for)\b", sentence, re.I):
+            if _SHARED_RESTRICTION.search(sentence):
                 claims.append(sentence)
                 continue
 

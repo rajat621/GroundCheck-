@@ -3,13 +3,42 @@ import pytest
 from groundcheck import check_answer
 
 
+@pytest.mark.parametrize(("policy", "answer"), [
+    ("For premium members, shipping is free and returns are free.", "Returns are free."),
+    ("Except for clearance items, returns are free and exchanges are available.",
+     "Exchanges are available."),
+])
+def test_shared_restriction_stays_in_evidence(policy, answer):
+    result, = check_answer(policy, answer)["results"]
+    assert result["verdict"] == "Unsupported"
+    assert result["evidence"] == policy
+    identical, = check_answer(policy, policy)["results"]
+    assert identical["verdict"] == "Supported"
+
+
+@pytest.mark.parametrize(("policy", "answer"), [
+    ("Delivery arrives within 3 days.", "Delivery arrives within 5 days."),
+    ("Refunds are processed within 7 days.", "Refunds are processed within 3 days."),
+    ("Delivery takes 2 days to 5 days.", "Delivery takes 3 days to 6 days."),
+    ("Delivery takes 2 days–5 days.", "Delivery takes 3 days–6 days."),
+    ("Shipping costs $5–$10.", "Shipping costs $7–$12."),
+    ("Delivery takes at least 2 days.", "Delivery takes at least 3 days."),
+    ("Delivery takes <= 5 days.", "Delivery takes <= 7 days."),
+    ("Delivery takes a maximum of 5 days.", "Delivery takes a maximum of 7 days."),
+])
+def test_different_bounds_are_inconclusive(policy, answer):
+    result, = check_answer(policy, answer)["results"]
+    assert result["verdict"] == "Unsupported"
+
+
 @pytest.mark.parametrize(("policy", "claim", "expected"), [
     ("Returns are permitted.", "Returns are allowed.", "Supported"),
     ("Refunds take 24 hours.", "Refunds take 1 day.", "Supported"),
     ("Shipping isn't free.", "Shipping is not free.", "Supported"),
     ("Customers may pay.", "Customers may pay.", "Supported"),
     ("Refunds take 7 days.", "Refunds take 14 days.", "Contradicted"),
-    ("Returns are allowed within 30 days.", "Returns are allowed within 30 hours.", "Contradicted"),
+    ("Returns are allowed within 30 days.", "Returns are allowed within 30 hours.", "Unsupported"),
+    ("Delivery takes 30 days.", "Delivery takes 30 hours.", "Contradicted"),
     ("Shipping costs ₹100.", "Shipping costs ₹150.", "Contradicted"),
     ("Shipping is unavailable.", "Shipping is available.", "Contradicted"),
     ("Customers can cancel.", "Customers cannot cancel.", "Contradicted"),

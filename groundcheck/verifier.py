@@ -43,9 +43,16 @@ _VALUE = re.compile(
     r"(?P<unit> (?:business days?|days?|hours?|weeks?|minutes?|%))?(?!\w)"
 )
 _TIME = {"minute": 1, "hour": 60, "day": 1440, "week": 10080}
+_BOUNDS = re.compile(
+    r"\b(within|by|before|under|over|least|most|between|than|minimum|maximum|"
+    r"above|below|up to|roughly|about|approximately)\b|# (?:to|through) #"
+)
 
 
 def _wording(text: str) -> str:
+    # Preserve the range separator before normalization drops punctuation.
+    text = re.sub(r"(?<=[\d%])\s*[-–—]\s*(?=[₹$€£]?\s*\d)", " to ", text)
+    text = re.sub(r"\b(days?|weeks?|hours?|minutes?)\s*[-–—]\s*(?=\d)", r"\1 to ", text, flags=re.I)
     for symbol, phrase in (("<=", "at most"), (">=", "at least"), ("≤", "at most"),
                            ("≥", "at least"), ("<", "under"), (">", "over")):
         text = text.replace(symbol, f" {phrase} ")
@@ -68,7 +75,7 @@ def _quantity(match: re.Match[str]) -> Quantity | None:
 
 def _compare_values(claim: str, evidence: str) -> tuple[Verdict, str] | None:
     """Require aligned units and wording before comparing each quantity."""
-    if re.search(r"\b(not|never|no|under|over|least|most|up to|between|or|than)\b", claim):
+    if re.search(r"\b(not|never|no|or)\b", claim):
         return None
     left = _VALUE.sub("#", claim)
     right = _VALUE.sub("#", evidence)
@@ -90,6 +97,9 @@ def _compare_values(claim: str, evidence: str) -> tuple[Verdict, str] | None:
         if deadline and (actual.unit not in {"minutes", "business day"} or actual.value <= policy.value):
             return None
         if actual.value != policy.value:
+            # Two different limits or overlapping ranges can both be true.
+            if not deadline and _BOUNDS.search(left):
+                return None
             return "Contradicted", f"The claim says {actual.label}, but the policy says {policy.label}."
     return "Supported", "The same rule specifies equivalent quantities."
 

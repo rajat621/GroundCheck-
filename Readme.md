@@ -96,6 +96,7 @@ The tests cover extraction, ranking, verdicts and CLI execution. Regression case
 ## Limits and next steps
 
 - The rules target short English statements. Unfamiliar synonyms, pronouns and conditions spanning multiple sentences can cause missed or incorrect verdicts.
-- Numeric comparison assumes matching wording and quantity order, with a narrow exception for refund deadlines. Ranges, inequalities and currency conversion need separate reasoning.
+- To preserve shared restrictions, sentences starting with “For” or containing markers like “except” stay together. This can leave several facts in a single result.
+- Different deadlines, ranges and inequalities can overlap. Recognized bounds with different values are left Unsupported. One narrow rule flags an exact refund duration that exceeds a stated processing deadline. General interval reasoning and currency conversion remain out of scope.
 - The checker evaluates claims present in the answer. It does not identify omitted policy facts or determine whether the policy itself is correct.
 - A useful next step is an independently labeled set of support answers. Measure false support and evidence retrieval separately before adding more paraphrase rules or semantic retrieval.
