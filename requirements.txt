@@ -1,0 +1,2 @@
+# Only needed to run tests
+pytest>=8,<10
